@@ -1,4 +1,4 @@
-﻿# DMC Template Filler
+# DMC Template Filler
 
 Fill **SAP S/4HANA Data Migration Cockpit (DMC)** migration templates from the Excel
 "construction sheets" a project team actually works in â€” without copy-pasting column by column.
