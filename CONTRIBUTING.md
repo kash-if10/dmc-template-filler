@@ -16,7 +16,7 @@ pytest
 ## Workflow
 
 1. Open an issue first for anything larger than a small fix, so the approach can be agreed.
-2. Create a branch from `main` (`feature/â€¦` or `fix/â€¦`).
+2. Create a branch from `main` (`feature/…` or `fix/…`).
 3. Add or update tests in `tests/` for every behaviour change.
 4. Run `pytest` locally; CI runs it on Windows and Linux for every pull request.
 5. Open a pull request describing **what** changed and **why**, and how you tested it.
