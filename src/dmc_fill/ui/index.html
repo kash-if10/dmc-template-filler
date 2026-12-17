@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DMC Template Filler</title>
+<style>
+  :root {
+    --bg: #F4F4F5; --panel: #FFFFFF; --line: #E4E4E7; --line-soft: #F0F0F1;
+    --text: #18181B; --muted: #71717A; --faint: #A1A1AA;
+    --ink: #111113; --ink-hover: #27272A; --hover: #F4F4F5; --active: #EDEDEF;
+    --warn: #B45309; --warn-bg: #FEF6E7; --warn-line: #F6DFB4;
+    --fix: #1D4ED8; --fix-bg: #EEF3FF; --fix-line: #CFDCFB;
+    --ok: #15803D; --ok-bg: #EDF8F0; --bad: #B91C1C; --bad-bg: #FDF0F0;
+    --radius: 12px; --shadow: 0 1px 2px rgba(16,16,20,.04);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 13px/1.45 "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif; color: var(--text);
+         background: var(--bg); -webkit-font-smoothing: antialiased; user-select: none; }
+  html, body { overflow: hidden; }
+  .app { display: grid; grid-template-columns: 232px minmax(0, 1fr); height: 100vh; padding: 12px; gap: 12px; }
+  .app > *, .grid2 > *, .stats > * { min-width: 0; }
+  svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.7;
+        stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+  button:disabled { cursor: default; opacity: .45; }
+
+  /* ---- sidebar ---- */
+  .side { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+          display: flex; flex-direction: column; padding: 12px; box-shadow: var(--shadow); }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 6px 6px 14px; border-bottom: 1px solid var(--line-soft); }
+  .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--ink); color: #fff; display: grid; place-items: center; }
+  .brand b { font-size: 14px; display: block; letter-spacing: -.01em; }
+  .brand span { color: var(--muted); font-size: 11.5px; }
+  .nav { margin-top: 12px; display: flex; flex-direction: column; gap: 2px; }
+  .nav-h { color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 12px 8px 6px; }
+  .nav a { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; color: #3F3F46;
+           text-decoration: none; cursor: pointer; }
+  .nav a:hover { background: var(--hover); }
+  .nav a.on { background: var(--active); color: var(--text); font-weight: 600; }
+  .nav a .n { margin-left: auto; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .tip { margin-top: auto; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .tip .ic { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 7px; display: grid; place-items: center; margin-bottom: 8px; }
+  .tip b { display: block; margin-bottom: 4px; }
+  .tip p { margin: 0; color: var(--muted); font-size: 12px; }
+
+  /* ---- main ---- */
+  .main { overflow-y: auto; overflow-x: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+          box-shadow: var(--shadow); }
+  .main-in { padding: 18px 24px 28px; max-width: 1240px; }
+  .crumb { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+  .crumb b { color: var(--text); font-weight: 600; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin: 14px 0 18px; gap: 16px; }
+  .head h1 { font-size: 22px; letter-spacing: -.02em; margin: 0; font-weight: 650; }
+  .head p { margin: 2px 0 0; color: var(--muted); }
+  .actions { display: flex; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 8px;
+         border: 1px solid var(--line); background: #fff; font-weight: 550; white-space: nowrap; }
+  .btn:hover:not(:disabled) { background: var(--hover); }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--ink-hover); }
+  .btn.sm { height: 30px; padding: 0 11px; font-size: 12.5px; }
+
+  /* stat cards */
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 1100px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr) !important; } }
+  .stat { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: flex;
+          justify-content: space-between; align-items: flex-start; }
+  .stat .lbl { color: var(--muted); font-size: 12.5px; }
+  .stat .val { font-size: 26px; font-weight: 650; letter-spacing: -.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat .val small { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 4px; }
+  .stat .badge { width: 42px; height: 42px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line-soft);
+                 display: grid; place-items: center; color: #52525B; }
+  .stat .badge svg { width: 19px; height: 19px; }
+
+  /* upload panels */
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+  .card { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+  .card-h { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; gap: 10px; }
+  .card-h h2 { font-size: 14px; margin: 0; font-weight: 620; display: flex; align-items: center; gap: 8px; }
+  .card-h .sub { color: var(--muted); font-size: 12px; font-weight: 400; }
+  .step { width: 20px; height: 20px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 11px;
+          display: grid; place-items: center; font-weight: 600; }
+  .zone { margin: 0 14px; border: 1.5px dashed #D4D4D8; border-radius: 10px; padding: 18px; text-align: center;
+          background: #FAFAFA; transition: border-color .12s, background .12s; cursor: pointer; }
+  .zone:hover { border-color: #A1A1AA; }
+  .zone.over { border-color: var(--ink); background: #F1F1F3; }
+  .zone .up { width: 36px; height: 36px; border-radius: 9px; background: #fff; border: 1px solid var(--line);
+              display: grid; place-items: center; margin: 0 auto 8px; pointer-events: none; }
+  .zone b { display: block; pointer-events: none; }
+  .zone span { color: var(--muted); font-size: 12px; pointer-events: none; }
+  .zone u { text-decoration: none; color: var(--text); font-weight: 600; border-bottom: 1px solid currentColor; }
+  .files { list-style: none; margin: 10px 0 0; padding: 0 6px 8px; max-height: 172px; overflow-y: auto; }
+  .files li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; }
+  .files li:hover { background: var(--hover); }
+  .ext { width: 34px; height: 22px; border-radius: 5px; font-size: 10px; font-weight: 700; display: grid; place-items: center;
+         letter-spacing: .02em; text-transform: uppercase; border: 1px solid var(--line); color: #52525B; background: #fff; }
+  .files .nm { min-width: 0; flex: 1; }
+  .files .nm div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .files .nm small { display: block; color: var(--faint); font-size: 11px; overflow: hidden; text-overflow: ellipsis;
+                     white-space: nowrap; direction: rtl; text-align: left; }
+  .files .x { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); }
+  .files .x:hover { background: var(--active); color: var(--text); }
+  .empty { color: var(--faint); font-size: 12px; text-align: center; padding: 10px 0 6px; }
+
+  /* banners */
+  .banner { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; border-radius: var(--radius); padding: 14px 16px; margin-top: 12px; border: 1px solid; }
+  .banner.fix { background: var(--fix-bg); border-color: var(--fix-line); }
+  .banner.bad { background: var(--bad-bg); border-color: #F5D0D0; color: var(--bad); }
+  .banner .ic { width: 36px; height: 36px; border-radius: 9px; background: #fff; display: grid; place-items: center; color: var(--fix); flex: none; }
+  .banner .tx { flex: 1 1 320px; min-width: 0; }
+  .banner .tx b { display: block; font-size: 13.5px; }
+  .banner .tx span { color: #3F3F46; }
+  .pairs { display: inline-flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .pair { font: 12px Consolas, "Cascadia Mono", monospace; background: #fff; border: 1px solid var(--fix-line);
+          border-radius: 6px; padding: 2px 7px; color: #3F3F46; }
+  .pair i { font-style: normal; color: var(--fix); padding: 0 4px; }
+
+  /* results */
+  .sec-h { display: flex; align-items: center; justify-content: space-between; margin: 22px 0 10px; }
+  .sec-h h3 { margin: 0; font-size: 15px; font-weight: 620; }
+  .sec-h span { color: var(--muted); font-size: 12.5px; }
+  .tpl { border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; }
+  .tpl-h { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
+  .folder { width: 38px; height: 38px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line-soft);
+            display: grid; place-items: center; }
+  .tpl-h .t { flex: 1; min-width: 0; }
+  .tpl-h .t b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tpl-h .t span { color: var(--muted); font-size: 12px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; border-radius: 999px;
+          padding: 2px 9px; border: 1px solid transparent; white-space: nowrap; }
+  .chip.ok { background: var(--ok-bg); color: var(--ok); }
+  .chip.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+  .chip.fix { background: var(--fix-bg); color: var(--fix); border-color: var(--fix-line); }
+  .chip.info { background: var(--bg); color: #52525B; border-color: var(--line); }
+  .chip.off { background: var(--bg); color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  td { overflow-wrap: anywhere; }
+  .tpl-h .btn { flex: none; }
+  th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 9px 14px; background: #FAFAFA;
+       border-bottom: 1px solid var(--line-soft); }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td .s { color: var(--muted); font-size: 12px; }
+  .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; }
+  .bar { width: 120px; height: 6px; border-radius: 99px; background: var(--active); overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; background: var(--ink); border-radius: 99px; }
+  .row-click { cursor: pointer; }
+  .row-click:hover td { background: #FCFCFC; }
+  .caret { transition: transform .15s; color: var(--muted); }
+  .open .caret { transform: rotate(90deg); }
+  .detail td { background: #FCFCFC; padding: 4px 14px 14px 46px; }
+  .issue { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+  .issue:last-child { border-bottom: 0; }
+  .issue .msg { flex: 1; }
+  .issue .msg small { display: block; color: var(--faint); font-size: 11.5px; }
+  .kv { display: flex; gap: 8px; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+  .kv b { min-width: 170px; font-weight: 550; color: #3F3F46; }
+  .kv span { color: var(--muted); flex: 1; word-break: break-word; }
+  .kv.bad b, .kv.bad span { color: var(--bad); }
+
+  .chip.done { background: var(--ok-bg); color: var(--ok); }
+  .banner.warn { background: var(--warn-bg); border-color: var(--warn-line); }
+  .banner.warn .ic { color: var(--warn); }
+  .banner { align-items: flex-start; }
+  .banner .acts { display: flex; gap: 8px; align-self: center; }
+  .checks { display: grid; gap: 6px; margin-top: 10px; }
+  .check { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--fix-line); border-radius: 8px;
+           padding: 7px 10px; cursor: pointer; }
+  .check input { width: 15px; height: 15px; accent-color: var(--ink); margin: 0; flex: none; }
+  .check .f { font-weight: 600; min-width: 110px; font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; }
+  .check .d { flex: 1; color: #3F3F46; min-width: 0; }
+  .check .d small { color: var(--warn); display: block; font-size: 11.5px; }
+  .check .c { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .fills { display: grid; gap: 6px; margin-top: 10px; }
+  .fill { display: grid; grid-template-columns: 130px minmax(0, 1fr) 200px; gap: 10px; align-items: center; background: #fff;
+          border: 1px solid var(--warn-line); border-radius: 8px; padding: 7px 10px; }
+  .fill .f { font-weight: 600; font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; }
+  .fill .d { color: #3F3F46; min-width: 0; }
+  .input, .select { font: inherit; height: 32px; border: 1px solid var(--line); border-radius: 7px; padding: 0 9px; background: #fff;
+                    color: var(--text); width: 100%; min-width: 0; }
+  .input:focus, .select:focus { outline: 2px solid #D4D4D8; outline-offset: 0; border-color: #A1A1AA; }
+  .select { padding-right: 4px; cursor: pointer; }
+  .select.manual { border-color: var(--ink); font-weight: 550; }
+  .dirty { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+           margin: 0 14px 12px; background: #FAFAFA; }
+  .dirty span { flex: 1; color: #3F3F46; }
+
+  .placeholder { border: 1px dashed var(--line); border-radius: var(--radius); padding: 34px; text-align: center; color: var(--muted); }
+  .placeholder b { color: var(--text); display: block; margin-bottom: 2px; }
+
+  .toast { position: fixed; right: 24px; bottom: 24px; background: var(--ink); color: #fff; padding: 11px 14px; border-radius: 10px;
+           display: flex; gap: 10px; align-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.18); max-width: 520px;
+           transform: translateY(12px); opacity: 0; transition: .18s; pointer-events: none; }
+  .toast.show { transform: none; opacity: 1; pointer-events: auto; }
+  .toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .toast.err { background: var(--bad); }
+  .spin { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<svg style="display:none">
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><path d="M17 15l2 2 3-4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 13l-2 2 2 2M14 13l2 2-2 2"/></symbol>
+  <symbol id="i-rows" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-loader" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo"><svg><use href="#i-logo"/></svg></div>
+      <div><b>DMC Template Filler</b><span>SAP migration templates</span></div>
+    </div>
+    <nav class="nav">
+      <a class="on" data-go="top"><svg><use href="#i-grid"/></svg>Generate</a>
+      <div class="nav-h">Inputs</div>
+      <a data-go="card-src"><svg><use href="#i-sheet"/></svg>Construction sheets<span class="n" id="nav-src">0</span></a>
+      <a data-go="card-tpl"><svg><use href="#i-code"/></svg>DMC templates<span class="n" id="nav-tpl">0</span></a>
+      <div class="nav-h">Output</div>
+      <a data-go="results"><svg><use href="#i-download"/></svg>Filled templates<span class="n" id="nav-out">–</span></a>
+    </nav>
+    <div class="tip">
+      <div class="ic"><svg><use href="#i-info"/></svg></div>
+      <b>How matching works</b>
+      <p>Each template sheet is matched to a construction sheet by SAP structure name (e.g. S_CSKS), then columns by field name, then by description.</p>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="main-in" id="top">
+      <div class="crumb"><svg><use href="#i-grid"/></svg><b>Generate</b></div>
+      <div class="head">
+        <div>
+          <h1>Fill a DMC template</h1>
+          <p>Add the construction sheet and the DMC template, then generate the filled XML.</p>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btn-clear"><svg><use href="#i-trash"/></svg>Clear all</button>
+          <button class="btn primary" id="btn-gen" disabled><svg id="gen-ic"><use href="#i-play"/></svg><span>Generate</span></button>
+        </div>
+      </div>
+
+      <section class="stats">
+        <div class="stat"><div><div class="lbl">Construction sheets</div><div class="val" id="st-src">0</div></div><div class="badge"><svg><use href="#i-sheet"/></svg></div></div>
+        <div class="stat"><div><div class="lbl">DMC templates</div><div class="val" id="st-tpl">0</div></div><div class="badge"><svg><use href="#i-code"/></svg></div></div>
+        <div class="stat"><div><div class="lbl">Rows filled</div><div class="val" id="st-rows">–</div></div><div class="badge"><svg><use href="#i-rows"/></svg></div></div>
+        <div class="stat"><div><div class="lbl">Needs attention</div><div class="val" id="st-iss">–</div></div><div class="badge"><svg><use href="#i-alert"/></svg></div></div>
+      </section>
+
+      <section class="grid2">
+        <div class="card" id="card-src">
+          <div class="card-h">
+            <h2><span class="step">1</span>Construction sheets <span class="sub">xls · xlsx · xml</span></h2>
+            <button class="btn sm" data-pick="src"><svg><use href="#i-upload"/></svg>Browse</button>
+          </div>
+          <div class="zone" id="zone-src" data-pick="src">
+            <div class="up"><svg><use href="#i-upload"/></svg></div>
+            <b>Drag &amp; drop construction sheets here</b>
+            <span>or <u>browse your files</u> — Excel 97–2003, Excel workbook or XML spreadsheet</span>
+          </div>
+          <ul class="files" id="list-src"></ul>
+        </div>
+        <div class="card" id="card-tpl">
+          <div class="card-h">
+            <h2><span class="step">2</span>DMC templates <span class="sub">xml from the Migration Cockpit</span></h2>
+            <button class="btn sm" data-pick="tpl"><svg><use href="#i-upload"/></svg>Browse</button>
+          </div>
+          <div class="zone" id="zone-tpl" data-pick="tpl">
+            <div class="up"><svg><use href="#i-upload"/></svg></div>
+            <b>Drag &amp; drop DMC templates here</b>
+            <span>or <u>browse your files</u> — the .xml downloaded from the migration object</span>
+          </div>
+          <ul class="files" id="list-tpl"></ul>
+        </div>
+      </section>
+
+      <div id="banners"></div>
+
+      <div class="sec-h" id="results"><h3>Filled templates</h3><span id="res-sub"></span></div>
+      <div id="res-list">
+        <div class="placeholder"><b>Nothing generated yet</b>Add at least one construction sheet and one template, then press Generate.</div>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"><svg><use href="#i-check"/></svg><span></span></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const icon = (id, cls = "") => `<svg class="${cls}"><use href="#i-${id}"/></svg>`;
+const AUTO = "__auto__", SKIP = "__skip__", CLEAR = "__clear__";
+/* opts.templates[i] = {mapping: {sheet: choice}, fixes: [keys]};  opts.defaults = {FIELD: value}
+   fixAsked: format fixes the user already answered (accepted or declined), so the prompt does not come back */
+const S = { files: { src: [], tpl: [] }, result: null, busy: false, dirty: false,
+            opts: { templates: {}, defaults: {} }, fixAsked: new Set(), blankAsked: new Set() };
+const api = () => window.pywebview.api;
+const tplOpts = i => (S.opts.templates[i] ??= { mapping: {}, fixes: [] });
+
+/* ---------- files ---------- */
+function renderFiles() {
+  for (const k of ["src", "tpl"]) {
+    const list = S.files[k];
+    $(`#list-${k}`).innerHTML = list.length ? list.map((f, i) => `
+      <li><span class="ext">${esc(f.ext)}</span>
+        <div class="nm"><div>${esc(f.name)}</div><small>${esc(f.path)}</small></div>
+        <button class="x" title="Remove" data-rm="${k}:${i}">${icon("x")}</button></li>`).join("")
+      : `<li class="empty">No files added</li>`;
+    $(`#nav-${k}`).textContent = list.length;
+    $(`#st-${k}`).textContent = list.length;
+  }
+  $("#btn-gen").disabled = S.busy || !S.files.src.length || !S.files.tpl.length;
+}
+
+function setFiles(res) {
+  const state = res.state || res;
+  const changed = JSON.stringify(state) !== JSON.stringify(S.files);
+  S.files = state;
+  if (changed) {  // new inputs: earlier mapping / answers no longer apply
+    S.result = null; S.dirty = false;
+    S.opts = { templates: {}, defaults: {} }; S.fixAsked = new Set(); S.blankAsked = new Set();
+    renderResults();
+  }
+  renderFiles();
+  if (res.refused && res.refused.length) toast(res.refused.join(" · "), true, 7000);
+}
+
+/* ---------- derived ---------- */
+const matched = () => (S.result?.templates || []).flatMap(t => t.sheets.filter(s => s.state === "matched").map(s => [t, s]));
+
+function pendingFixes() {
+  return matched().flatMap(([t, s]) => s.fixable.filter(f => !f.applied && !S.fixAsked.has(f.key)).map(f => ({ ...f, t: t.index, sheet: s.name })));
+}
+function appliedFixes() {
+  return matched().flatMap(([t, s]) => s.fixable.filter(f => f.applied).map(f => ({ ...f, t: t.index, sheet: s.name })));
+}
+function pendingBlanks() {
+  const out = {};
+  for (const [, s] of matched()) for (const [f, n] of Object.entries(s.blanks)) {
+    if (S.blankAsked.has(f)) continue;
+    (out[f] ??= { field: f, rows: 0, sheets: [] });
+    out[f].rows += n; out[f].sheets.push(`${s.name} (${n} of ${s.rows})`);
+  }
+  return Object.values(out);
+}
+
+function stats() {
+  const r = S.result;
+  if (!r) { $("#st-rows").textContent = "–"; $("#st-iss").textContent = "–"; $("#nav-out").textContent = "–"; return; }
+  let rows = 0, attn = 0;
+  for (const [, s] of matched()) {
+    rows += s.rows;
+    attn += s.issues.filter(i => i.severity === "warn" || i.severity === "fix").reduce((a, i) => a + i.count, 0)
+          + Object.values(s.blanks).reduce((a, n) => a + n, 0);
+  }
+  $("#st-rows").textContent = rows.toLocaleString();
+  $("#st-iss").textContent = attn.toLocaleString();
+  $("#nav-out").textContent = r.templates.filter(t => t.filled).length;
+}
+
+/* ---------- banners: questions for the user ---------- */
+function banners() {
+  const r = S.result, out = [];
+  if (r && r.errors.length) out.push(`<div class="banner bad"><div class="ic" style="color:var(--bad)">${icon("alert")}</div>
+    <div class="tx"><b>Some construction sheets could not be read</b><span>${r.errors.map(esc).join("<br>")}</span></div></div>`);
+
+  const fixes = r ? pendingFixes() : [];
+  if (fixes.length) {
+    const total = fixes.reduce((a, f) => a + f.count, 0);
+    out.push(`<div class="banner fix" id="ask-fix"><div class="ic">${icon("cal")}</div>
+      <div class="tx"><b>${total.toLocaleString()} value${total > 1 ? "s are" : " is"} in a format DMC does not accept</b>
+        <span>Tick the fields to convert. Values stay exactly as typed for fields you leave unticked.</span>
+        <div class="checks">${fixes.map(f => `
+          <label class="check"><input type="checkbox" checked data-fixkey="${esc(f.key)}" data-t="${f.t}">
+            <span class="f">${esc(f.field)}</span>
+            <span class="d"><span class="pair">${esc(f.value)}<i>→</i>${esc(f.fix)}</span> &nbsp;${f.kind === "date_format" ? "date as DD-MM-YYYY" : "number without separators"}
+              ${f.assumed ? `<small>Day and month could be either way round in this sheet — read as day first.</small>` : ""}</span>
+            <span class="c">${esc(f.sheet)} · ${f.count.toLocaleString()} row${f.count > 1 ? "s" : ""}</span></label>`).join("")}</div></div>
+      <div class="acts"><button class="btn" data-ask="fix-no">Keep as typed</button>
+        <button class="btn primary" data-ask="fix-yes">${icon("check")}Convert selected</button></div></div>`);
+  }
+
+  const blanks = r ? pendingBlanks() : [];
+  if (blanks.length) {
+    out.push(`<div class="banner warn" id="ask-blank"><div class="ic">${icon("alert")}</div>
+      <div class="tx"><b>Mandatory field${blanks.length > 1 ? "s are" : " is"} empty</b>
+        <span>Enter one value to write on every row that has other data but leaves the field blank — or leave it empty to skip.</span>
+        <div class="fills">${blanks.map(b => `
+          <div class="fill"><span class="f">${esc(b.field)}</span>
+            <span class="d s">${b.sheets.map(esc).join(" · ")}</span>
+            <input class="input" data-default="${esc(b.field)}" placeholder="Value for all rows, e.g. 308" value="${esc(S.opts.defaults[b.field] || "")}"></div>`).join("")}</div></div>
+      <div class="acts"><button class="btn" data-ask="blank-no">Leave blank</button>
+        <button class="btn primary" data-ask="blank-yes">${icon("check")}Fill rows</button></div></div>`);
+  }
+
+  const applied = r ? appliedFixes() : [];
+  const defaulted = r ? matched().flatMap(([, s]) => Object.entries(s.defaulted).map(([f, [v, n]]) => `${f} = ${v} on ${n} rows of ${s.name}`)) : [];
+  if (applied.length || defaulted.length) out.push(`<div class="banner fix"><div class="ic">${icon("check")}</div>
+      <div class="tx"><b>Changes applied</b><span>${[
+        ...applied.map(f => `${esc(f.field)} (${esc(f.sheet)}): ${esc(f.value)} → ${esc(f.fix)}, ${f.count} rows`),
+        ...defaulted.map(esc)].join("<br>")}</span></div>
+      <div class="acts"><button class="btn" data-ask="undo">Undo all</button></div></div>`);
+  $("#banners").innerHTML = out.join("");
+}
+
+/* ---------- results ---------- */
+function sourceOptions(s, t) {
+  const opts = [`<option value="${AUTO}"${s.choice === AUTO ? " selected" : ""}>Automatic${s.state === "matched" && !s.manual ? ` — ${esc(s.source_sheet)}` : ""}</option>`];
+  const byFile = {};
+  for (const src of S.result.sources) (byFile[src.file] ??= []).push(src);
+  for (const [file, list] of Object.entries(byFile)) opts.push(`<optgroup label="${esc(file)}">${list.map(src =>
+    `<option value="${esc(src.id)}"${s.manual && s.choice === src.id ? " selected" : ""}>${esc(src.sheet)} (${src.rows} rows)</option>`).join("")}</optgroup>`);
+  opts.push(`<optgroup label="Other"><option value="${SKIP}"${tplOpts(t.index).mapping[s.name] === SKIP ? " selected" : ""}>Do not fill — keep template as delivered</option>`
+    + (s.existing ? `<option value="${CLEAR}"${s.state === "cleared" ? " selected" : ""}>Empty this sheet (remove its ${s.existing} rows)</option>` : "") + `</optgroup>`);
+  const chosen = tplOpts(t.index).mapping[s.name];
+  return `<select class="select${chosen && chosen !== AUTO ? " manual" : ""}" data-map="${t.index}" data-sheet="${esc(s.name)}">${opts.join("")}</select>`;
+}
+
+function sheetRow(t, s, j) {
+  const pick = `<td>${sourceOptions(s, t)}`;
+  if (s.state !== "matched") {
+    const why = s.state === "cleared" ? `Emptied — ${s.existing} rows removed from the template`
+      : tplOpts(t.index).mapping[s.name] === SKIP ? "Not filled — kept as delivered"
+      : `No matching construction sheet — choose one above, or keep as delivered${s.existing ? ` (${s.existing} existing rows kept)` : ""}`;
+    return `<tr><td></td><td><b>${esc(s.name)}</b><div class="s mono">${esc(s.table)}</div></td>
+      ${pick}<div class="s" style="margin-top:6px">${why}</div></td><td class="mono">–</td><td>–</td>
+      <td><span class="chip ${s.state === "cleared" ? "warn" : "off"}">${s.state === "cleared" ? "Emptied" : "Not filled"}</span></td></tr>`;
+  }
+  const n = sev => s.issues.filter(i => i.severity === sev).reduce((a, i) => a + i.count, 0);
+  const warn = n("warn") + Object.values(s.blanks).reduce((a, x) => a + x, 0), fix = n("fix"), done = n("done"), info = n("info");
+  const chips = [warn && `<span class="chip warn">${warn} warning${warn > 1 ? "s" : ""}</span>`,
+                 fix && `<span class="chip fix">${fix} to convert</span>`,
+                 done && `<span class="chip done">${done} converted</span>`,
+                 info && `<span class="chip info">${info} note${info > 1 ? "s" : ""}</span>`].filter(Boolean);
+  const pct = Math.round(100 * s.mapped / Math.max(1, s.fields));
+  const id = `d-${t.index}-${j}`, open = S.open?.has(id);
+  return `<tr class="row-click${open ? " open" : ""}" data-toggle="${id}">
+      <td style="padding-right:0">${icon("caret", "caret")}</td>
+      <td><b>${esc(s.name)}</b><div class="s mono">${esc(s.table)}</div></td>
+      ${pick}<div class="s" style="margin-top:6px">${esc(s.source)} · matched on ${esc(s.on)}</div></td>
+      <td class="mono" style="font-size:13px">${s.rows.toLocaleString()}</td>
+      <td>${s.mapped}/${s.fields} fields<div class="bar"><i style="width:${pct}%"></i></div></td>
+      <td>${chips.length ? chips.join(" ") : `<span class="chip ok">${icon("check")}Clean</span>`}</td></tr>
+    <tr class="detail${open ? "" : " hidden"}" id="${id}"><td colspan="6">
+      ${Object.keys(s.blanks).length ? `<div class="kv bad"><b>Mandatory fields left blank</b><span class="mono">${Object.entries(s.blanks).map(([f, k]) => `${esc(f)} (${k} rows)`).join(", ")}</span></div>` : ""}
+      ${Object.entries(s.defaulted).map(([f, [v, k]]) => `<div class="kv"><b>Filled by you</b><span><span class="mono">${esc(f)}</span> = ${esc(v)} on ${k} rows</span></div>`).join("")}
+      <div class="kv"><b>Columns matched</b><span>${s.by_name} by field name, ${s.by_desc} by description</span></div>
+      ${s.existing ? `<div class="kv"><b>Replaced in template</b><span>${s.existing} rows that were already in the template</span></div>` : ""}
+      ${s.unmapped.length ? `<div class="kv"><b>Source columns not used</b><span class="mono">${s.unmapped.map(esc).join(", ")}</span></div>` : ""}
+      ${s.ambiguous.length ? `<div class="kv"><b>Also fits (not used)</b><span>${s.ambiguous.map(esc).join(", ")}</span></div>` : ""}
+      ${s.notes.map(x => `<div class="kv"><b>Note</b><span>${esc(x)}</span></div>`).join("")}
+      ${s.issues.map(i => `<div class="issue"><span class="chip ${i.severity}">${i.count}×</span>
+          <div class="msg">${esc(i.message)}<small>row${i.rows.length > 1 ? "s" : ""} ${i.rows.join(", ")}${i.count > i.rows.length ? ", …" : ""}</small></div></div>`).join("")}
+    </td></tr>`;
+}
+
+function renderResults() {
+  stats(); banners();
+  const r = S.result;
+  if (!r) {
+    $("#res-sub").textContent = "";
+    $("#res-list").innerHTML = `<div class="placeholder"><b>Nothing generated yet</b>Add at least one construction sheet and one template, then press Generate.</div>`;
+    return;
+  }
+  $("#res-sub").textContent = `${r.tables} construction sheet tab${r.tables === 1 ? "" : "s"} read`;
+  $("#res-list").innerHTML = r.templates.map(t => `
+    <div class="tpl">
+      <div class="tpl-h">
+        <div class="folder">${icon("folder")}</div>
+        <div class="t"><b>${esc(t.name)}</b>
+          <span>${t.filled ? `${t.rows.toLocaleString()} rows across ${t.sheets.filter(s => s.state === "matched").length} of ${t.sheets.length} sheet${t.sheets.length > 1 ? "s" : ""}` : "No sheet in this template is filled — choose a construction sheet for each template sheet below"}</span></div>
+        ${t.filled ? `<span class="chip ok">${icon("check")}Ready</span>` : `<span class="chip off">Nothing to fill</span>`}
+        <button class="btn primary sm" data-save="${t.index}" ${t.filled && !S.dirty ? "" : "disabled"}>${icon("download")}Download XML</button>
+      </div>
+      ${S.dirty ? `<div class="dirty" style="margin-top:12px">${icon("info")}<span>Mapping changed — apply it to update the rows before downloading.</span>
+        <button class="btn primary sm" data-ask="apply">Apply mapping</button></div>` : ""}
+      <table><colgroup><col style="width:36px"><col style="width:19%"><col><col style="width:72px"><col style="width:140px"><col style="width:22%"></colgroup>
+        <thead><tr><th></th><th>Template sheet</th><th>Filled from construction sheet</th><th>Rows</th><th>Coverage</th><th>Status</th></tr></thead>
+        <tbody>${t.sheets.map((s, j) => sheetRow(t, s, j)).join("")}</tbody></table>
+    </div>`).join("");
+}
+
+/* ---------- actions ---------- */
+async function generate() {
+  S.busy = true; renderFiles();
+  $("#gen-ic").innerHTML = `<use href="#i-loader"/>`; $("#gen-ic").classList.add("spin");
+  $("#btn-gen span").textContent = "Generating…";
+  const first = !S.result;
+  try {
+    S.result = await api().generate(S.opts);
+    S.dirty = false;
+    renderResults();
+    if (first && (pendingFixes().length || pendingBlanks().length)) $("#banners").scrollIntoView({ behavior: "smooth", block: "start" });
+    else if (first) $("#results").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { toast("Generate failed: " + e, true, 8000); }
+  S.busy = false; renderFiles();
+  $("#gen-ic").innerHTML = `<use href="#i-play"/>`; $("#gen-ic").classList.remove("spin");
+  $("#btn-gen span").textContent = "Generate";
+}
+
+async function save(i) {
+  const r = await api().save(i);
+  if (r.saved) toast("Saved to " + r.saved);
+  else if (r.error) toast(r.error, true, 7000);
+}
+
+function answerFixes(accept) {
+  document.querySelectorAll("#ask-fix [data-fixkey]").forEach(cb => {
+    const o = tplOpts(+cb.dataset.t);
+    S.fixAsked.add(cb.dataset.fixkey);
+    if (accept && cb.checked && !o.fixes.includes(cb.dataset.fixkey)) o.fixes.push(cb.dataset.fixkey);
+  });
+  if (accept) generate(); else banners();
+}
+
+function answerBlanks(accept) {
+  document.querySelectorAll("#ask-blank [data-default]").forEach(inp => {
+    const f = inp.dataset.default, v = inp.value.trim();
+    if (accept && v) { S.opts.defaults[f] = v; S.blankAsked.add(f); }
+    else if (!accept) S.blankAsked.add(f);
+  });
+  if (accept) generate(); else { stats(); banners(); }
+}
+
+function undoAll() {
+  for (const o of Object.values(S.opts.templates)) o.fixes = [];
+  S.opts.defaults = {}; S.fixAsked = new Set(); S.blankAsked = new Set();
+  generate();
+}
+
+document.addEventListener("change", e => {
+  const el = e.target.closest("[data-map]");
+  if (!el) return;
+  tplOpts(+el.dataset.map).mapping[el.dataset.sheet] = el.value;
+  el.classList.toggle("manual", el.value !== AUTO);
+  S.dirty = true;
+  generate();  // quick: re-run straight away so the rows and status follow the dropdown
+});
+
+document.addEventListener("click", async e => {
+  if (e.target.closest("select,input,label")) return;
+  const el = e.target.closest("[data-pick],[data-rm],[data-save],[data-toggle],[data-ask],[data-go],#btn-gen,#btn-clear");
+  if (!el || S.busy) return;
+  if (el.dataset.pick) setFiles(await api().pick(el.dataset.pick));
+  else if (el.dataset.rm) { const [k, i] = el.dataset.rm.split(":"); setFiles(await api().remove(k, +i)); }
+  else if (el.dataset.save) save(+el.dataset.save);
+  else if (el.dataset.toggle) {
+    S.open ??= new Set();
+    const id = el.dataset.toggle;
+    S.open.has(id) ? S.open.delete(id) : S.open.add(id);
+    $("#" + id).classList.toggle("hidden"); el.classList.toggle("open");
+  }
+  else if (el.dataset.ask === "fix-yes") answerFixes(true);
+  else if (el.dataset.ask === "fix-no") answerFixes(false);
+  else if (el.dataset.ask === "blank-yes") answerBlanks(true);
+  else if (el.dataset.ask === "blank-no") answerBlanks(false);
+  else if (el.dataset.ask === "undo") undoAll();
+  else if (el.dataset.ask === "apply") generate();
+  else if (el.dataset.go) {
+    document.querySelectorAll(".nav a").forEach(a => a.classList.toggle("on", a === el));
+    $("#" + el.dataset.go).scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  else if (el.id === "btn-gen") generate();
+  else if (el.id === "btn-clear") setFiles(await api().clear());
+});
+
+/* drag & drop: Python receives the full paths of files dropped on a zone */
+for (const k of ["src", "tpl"]) {
+  const z = $(`#zone-${k}`);
+  z.addEventListener("dragenter", e => { e.preventDefault(); z.classList.add("over"); });
+  z.addEventListener("dragover", e => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; z.classList.add("over"); });
+  z.addEventListener("dragleave", e => { if (!z.contains(e.relatedTarget)) z.classList.remove("over"); });
+  z.addEventListener("drop", () => z.classList.remove("over"));
+}
+window.addEventListener("dragover", e => e.preventDefault());
+window.addEventListener("drop", e => e.preventDefault());
+
+let toastTimer;
+function toast(msg, err = false, ms = 4000) {
+  const t = $("#toast");
+  t.querySelector("span").textContent = msg; t.title = msg;
+  t.querySelector("use").setAttribute("href", err ? "#i-alert" : "#i-check");
+  t.classList.toggle("err", err); t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), ms);
+}
+
+window.app = { dropped: res => setFiles(res) };
+window.addEventListener("pywebviewready", async () => setFiles(await api().state()));
+renderFiles();
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# PyInstaller output (publish the .exe as a GitHub Release, not in git)
+build/
+dist/
+*.spec
+*.exe
+
+# Real customer data must never be committed: templates and construction sheets
+# belong in a local folder. Use the synthetic fixtures in tests/ instead.
+data/
+output/
+*.xlsx
+*.xlsm
+*.xls
+fill_report.md
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*

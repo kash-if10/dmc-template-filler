@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dmc-template-filler"
+version = "1.0.0"
+description = "Fill SAP S/4HANA Data Migration Cockpit (DMC) XML templates from construction sheets."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    "openpyxl>=3.1",
+    "xlrd>=2.0",
+]
+
+[project.optional-dependencies]
+gui = ["pywebview>=5.0"]
+dev = ["pytest>=8", "pyinstaller>=6"]
+
+[project.scripts]
+dmc-fill = "dmc_fill.cli:main"
+
+[project.gui-scripts]
+dmc-fill-gui = "dmc_fill.gui:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+dmc_fill = ["ui/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
