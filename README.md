@@ -32,7 +32,7 @@ copy of each template plus a report of everything it did and everything you shou
 
 ## Download
 
-Get `DMC Template Filler.exe` from the [Releases](../../releases) page (Windows 10/11,
+Get `DMC-Template-Filler.exe` from the [latest release](https://github.com/kash-if10/dmc-template-filler/releases/latest) (Windows 10/11,
 needs the Microsoft Edge WebView2 runtime, which Windows 11 ships with). No installation needed.
 
 ## Run from source
